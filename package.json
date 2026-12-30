@@ -1,0 +1,63 @@
+{
+  "name": "lifeatlas",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "A private atlas for dreams, plans, and memories.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "demo": "node scripts/run-local.mts demo",
+    "dev:local": "node scripts/run-local.mts dev",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "start:local": "node scripts/run-local.mts start",
+    "start:staging": "node scripts/run-staging.mts",
+    "check:production": "node scripts/check-production.mts",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test tests/*.test.mts",
+    "test:browser": "node --test tests/browser.e2e.mts tests/auth.browser.e2e.mts tests/pwa.browser.e2e.mts tests/production.e2e.mts",
+    "test:stress": "node scripts/stress-planner.mts",
+    "seed": "node scripts/seed.mts",
+    "cloud:access": "node scripts/cloud-access.mts",
+    "cloud:import": "node scripts/cloud-import.mts",
+    "cloud:prepare": "node scripts/prepare-cloud-snapshot.mts",
+    "test:cloud": "node --test tests/cloud.integration.mts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.89.0",
+    "maplibre-gl": "^6.22.0",
+    "motion": "^15.0.2",
+    "next": "^16.5.1",
+    "radix-ui": "^1.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
+    "playwright": "^1.66.0",
+    "typescript": "^6.0.3"
+  },
+  "private": true
+}
