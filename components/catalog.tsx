@@ -5,7 +5,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ImagePlus, Images, LayoutGrid, List, LockKeyhole, Map as MapIcon, Plus, Search, SlidersHorizontal } from 'lucide-react';
-import { entryProgress, entryTitle, matchesEntry, statuses, type CatalogKind, type Entry, type Language, type ReferenceImage, type Status } from '@/lib/model';
+import { entryProgress, entryTitle, letterLocked, matchesEntry, statuses, type CatalogKind, type Entry, type Language, type ReferenceImage, type Status } from '@/lib/model';
 import { destinationContinent, destinationCountry } from '@/lib/geography';
 import type { Translate } from '@/lib/i18n';
 import { entrance } from '@/lib/motion';
@@ -117,7 +117,7 @@ export function Catalog({ items, kinds, t, lang, open, create, reduced, initialK
     const needle = query.trim().toLocaleLowerCase();
     return (!status || entry.data.status === status) && (!group || groupOf(entry) === group) &&
       (!country || destinationCountry(entry) === country) && (!continent || destinationContinent(entry) === continent) &&
-      (!needle || matchesEntry(entry, needle, !(entry.kind === 'letters' && entry.data.target_date && today < entry.data.target_date)));
+      (!needle || matchesEntry(entry, needle, today));
   });
   const vision = kinds.includes('vision');
   const filterStatus = !kinds.some(value => ['vision', 'journal', 'letters', 'quotes'].includes(value)) || kinds.length > 1;
@@ -168,7 +168,7 @@ export function Catalog({ items, kinds, t, lang, open, create, reduced, initialK
         {presentation.slice(0, visible).map((entry, index) => <EntryCard key={entry.id} {...{ entry, t, lang, open, index, reduced, onEdit }}
           imageFrom={vision ? sources.find(source => entry.related.includes(source.id) && (source.data.cover_image ||
             source.kind === 'indonesia' && /\bbromo\b/i.test(source.data.title))) : undefined}
-          locked={entry.kind === 'letters' && Boolean(entry.data.target_date && today < entry.data.target_date)}
+          locked={letterLocked(entry, today)}
           visionMove={vision && !query && !group ? {
             earlier: index > 0 ? () => reorder(entry.id, filtered[index - 1].id) : undefined,
             later: index < filtered.length - 1 ? () => reorder(entry.id, filtered[index + 1].id) : undefined,

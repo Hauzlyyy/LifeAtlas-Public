@@ -34,8 +34,8 @@ const summary = [
   { key: 'wishlist', section: 'wishlist', kind: 'wishlist', accent: 'gold' },
 ] as const;
 
-export function Dashboard({ entries, t, lang, today, mode, syntheticImport, media, reduced, navigate, open, quickAdd, favoriteIds, planner }: {
-  entries: Entry[]; t: Translate; lang: Language; today: string; mode: 'local' | 'cloud'; reduced: boolean;
+export function Dashboard({ entries, t, lang, today, storageLabel, syntheticImport, media, reduced, navigate, open, quickAdd, favoriteIds, planner }: {
+  entries: Entry[]; t: Translate; lang: Language; today: string; storageLabel: string; reduced: boolean;
   media: DestinationMedia; syntheticImport: boolean; favoriteIds: string[];
   navigate: (section: Section, kind?: 'international' | 'indonesia') => void; open: (item: Entry) => void; quickAdd: () => void;
   planner: (tab: PlannerTab) => void;
@@ -103,7 +103,7 @@ export function Dashboard({ entries, t, lang, today, mode, syntheticImport, medi
     <section className="summary-section" aria-labelledby="summary-title">
       <div className="section-heading">
         <h2 id="summary-title">{t('collection')}</h2>
-        <span className="privacy-badge"><LockKeyhole size={13} />{t(mode === 'local' ? 'privateLocal' : 'privateCloud')}</span>
+        <span className="privacy-badge"><LockKeyhole size={13} />{storageLabel}</span>
       </div>
       <div className="summary-grid">
         {summary.map(({ key, section, kind, accent }, index) => {

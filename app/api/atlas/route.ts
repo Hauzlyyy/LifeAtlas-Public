@@ -4,7 +4,7 @@ import { entryId, entrySchema, jakartaDate } from '@/lib/model';
 import { apiError, apiResponse, readJson } from '@/lib/server/api';
 import { privateContext, RequestError, requireWrite } from '@/lib/server/config';
 import { deleteEntry, getEntries, saveEntry } from '@/lib/server/store';
-import { withLocal } from '@/lib/server/local';
+import { localDemo, withLocal } from '@/lib/server/local';
 import { getDestinationMedia } from '@/lib/server/destination-media';
 
 function isPlannerSettings(value: unknown): boolean {
@@ -20,12 +20,13 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   try {
     const ctx = await privateContext();
+    const demo = ctx.mode === 'local' && localDemo;
     if (new URL(request.url).searchParams.has('export')) {
       const backup = ctx.mode === 'local'
         ? await withLocal(state => ({ ...state, shares: [] }))
         : await getCloudBackup(ctx);
       return apiResponse({ schema_version: 1, exported_at: new Date().toISOString(), ...backup }, 200,
-        { 'Content-Disposition': `attachment; filename="lifeatlas-backup-${jakartaDate()}.json"` });
+        { 'Content-Disposition': `attachment; filename="lifeatlas-backup-${demo ? 'demo-' : ''}${jakartaDate()}.json"` });
     }
     const mapUrl: string | undefined = Reflect.get(env, 'NEXT_PUBLIC_MAP_STYLE_URL');
     const mapStyle = z.url({ protocol: /^https$/ }).safeParse(mapUrl);
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
       ctx.mode === 'local' ? getDestinationMedia() : {},
     ]);
     if (receipt?.error) throw new RequestError(503, 'storage');
-    return apiResponse({ entries, mode: ctx.mode, today: jakartaDate(), mapStyle: mapStyle.success ? mapStyle.data : null,
+    return apiResponse({ entries, mode: ctx.mode, demo, today: jakartaDate(), mapStyle: mapStyle.success ? mapStyle.data : null,
       lastImportedAt: receipt?.data?.imported_at ?? null, syntheticImport: receipt?.data?.synthetic === true,
       account: ctx.mode === 'cloud' ? { id: ctx.owner, email: ctx.email } : null, destinationMedia });
   } catch (error) { return apiError(error); }

@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { ArrowUpRight, Check, Download, Link2, LockKeyhole, Pencil, Sparkles, Trash2 } from 'lucide-react';
-import { continents, entryDescription, entryProgress, entryTitle, priorities, visitStatuses, type Entry, type Language } from '@/lib/model';
+import { continents, entryDescription, entryProgress, entryTitle, letterLocked, priorities, visitStatuses, type Entry, type Language } from '@/lib/model';
 import { destinationContinent, destinationTitle } from '@/lib/geography';
 import type { Translate } from '@/lib/i18n';
 import type { DestinationMedia } from '@/lib/destination-media';
@@ -48,7 +48,7 @@ export function EntryDetail({ item, entries, t, lang, today, mode, close, open, 
   const referenceImages = museum ? [] : data.reference_images ?? [];
   const referenceCover = !data.cover_image ? referenceImages[0] : undefined;
   const translation = lang === 'en' ? data.translation_en : lang === 'zh' ? data.translation_zh : null;
-  const locked = kind === 'letters' && Boolean(data.target_date && today < data.target_date);
+  const locked = letterLocked(item, today);
   const progress = destination && data.budget_idr != null && data.budget_idr > 0 && data.saved_idr != null
     ? Math.min(100, Math.round(data.saved_idr * 100 / data.budget_idr)) : entryProgress(data, kind);
   const related = entries.filter(entry => item.related.includes(entry.id));
@@ -201,7 +201,7 @@ export function EntryDetail({ item, entries, t, lang, today, mode, close, open, 
           <Sparkles size={16} />{t('celebrateNow')}</Button>}
         {canComplete && data.status !== 'completed' && <Button variant="secondary" type="button" onClick={() => setAction('complete')} disabled={busy}>
           <Check size={16} />{t('complete')}</Button>}
-        <Button type="button" onClick={edit} disabled={busy}><Pencil size={15} />{t('edit')}</Button>
+        {!locked && <Button type="button" onClick={edit} disabled={busy}><Pencil size={15} />{t('edit')}</Button>}
       </>}
     </footer>
   </Modal>;

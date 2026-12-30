@@ -9,6 +9,7 @@ import { demoSeed } from '../demo-seed';
 import type { Entry } from '../model';
 
 const workspace = localWorkspace(process.env);
+export const localDemo = workspace.demo;
 // Runtime storage is external to the application bundle.
 export const localDir = join(/*turbopackIgnore: true*/ process.cwd(), ...workspace.directory);
 const stateFile = join(localDir, 'atlas.json');

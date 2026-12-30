@@ -1,29 +1,59 @@
+<div align="center">
+
+<img src="app/icon.svg" alt="" width="56" />
+
 # LifeAtlas
 
-LifeAtlas adalah ruang pribadi untuk menyusun rencana, mencatat perjalanan, dan menyimpan kenangan. Coba dengan profil fiktif, destinasi contoh, dan peta yang dapat dijelajahi tanpa akun.
+**Satu tempat untuk merencanakan perjalanan, menata tujuan, dan menyimpan kenangan.**
 
-## Coba di komputer sendiri
+[Mulai demo](#mulai-demo) · [Jelajahi fitur](#jelajahi-fitur) · [Privasi](#menjaga-privasi) · [Pengujian](#memeriksa-perubahan)
 
-Gunakan Node.js 24 dan npm. Dari folder proyek jalankan perintah berikut.
+</div>
+
+![Ikhtisar LifeAtlas dengan profil demo Explorer, pemandangan Gunung Bromo, bab aktif, dan koleksi](preview/overview.png)
+
+## Mulai demo
+
+Gunakan Node.js 24 dan npm. Dari folder proyek, jalankan dua perintah ini.
 
 ```sh
 npm ci
 npm run demo
 ```
 
-Buka [LifeAtlas Demo](http://127.0.0.1:3002/atlas). Di PowerShell yang membatasi eksekusi skrip, gunakan `npm.cmd`. Hentikan server dengan Ctrl+C.
+Buka [demo di komputer ini](http://127.0.0.1:3002/atlas). Pastikan label **Demo · Lokal** muncul. Profil **Explorer** dan catatan awalnya fiktif. Perubahan demo tersimpan di `.lifeatlas/demo/`. Di PowerShell yang membatasi eksekusi skrip, gunakan `npm.cmd` sebagai pengganti `npm`.
 
-Demo menggunakan data sintetis di `lib/demo-seed.ts` dan menyimpan perubahan di `.lifeatlas/demo/`. Untuk atlas kosong, hentikan demo lalu jalankan `npm run dev:local` dari salinan baru dan buka [atlas lokal](http://127.0.0.1:3001/atlas). Kedua perintah memakai loopback. Siapa pun yang bisa mengakses server lokal dapat membuka data di dalamnya. Jangan meneruskan port ini ke jaringan publik.
+Untuk menggunakan atlas pribadi, hentikan demo dengan **Ctrl + C** lalu jalankan `npm run dev:local`. Buka [atlas lokal](http://127.0.0.1:3001/atlas). Pada salinan baru atlas ini kosong. Jika sudah ada data pribadi di komputer, aplikasi membukanya kembali.
 
-## Yang bisa dicoba
+## Jelajahi fitur
 
-- Telusuri peta dunia, susun rute, dan tandai destinasi favorit.
-- Rencanakan tugas, kebiasaan, tabungan, dan target berdasarkan usia.
-- Buat jurnal, papan visi, surat masa depan, dan galeri.
-- Ubah bahasa, tema, animasi, dan kualitas globe di Pengaturan.
-- Ekspor JSON dan periksa tautan antarentri secara lokal. Berkas foto tersimpan terpisah.
+| Ruang | Coba di aplikasi |
+| --- | --- |
+| World Explorer | Cari Nepal, buka peta, lalu susun persinggahan untuk perjalanan berikutnya. |
+| Perencana Hidup | Pecah impian menjadi tugas, tandai kebiasaan, dan catat tabungan. |
+| Linimasa | Kaitkan tujuan dengan bab kehidupan atau target usia. |
+| Jurnal dan surat | Tulis kenangan hari ini atau pilih tanggal untuk membuka surat masa depan. |
+| Pengaturan | Pilih bahasa Indonesia, Inggris, atau Mandarin. Sesuaikan tema, animasi, dan kualitas globe. |
+
+### Pencarian cepat
+
+Tekan **Ctrl + K** atau **⌘ + K**. Di ponsel, ketuk kaca pembesar. Ketik judul, kata dari jurnal, atau nama halaman. Gunakan **↑** dan **↓** untuk memilih, **Enter** untuk membuka, dan **Esc** untuk menutup. Pilih **Tampilkan lebih banyak** untuk melihat hasil berikutnya.
+
+<details>
+<summary>Lihat pencarian dan tampilan ponsel</summary>
+
+<p align="center">
+  <img src="preview/search.png" width="63%" alt="Panel pencarian dengan pintasan halaman" />
+  <img src="preview/mobile.png" width="28%" alt="Ikhtisar LifeAtlas pada ponsel" />
+</p>
+
+</details>
 
 ## Menjaga privasi
+
+Kedua server lokal hanya mendengarkan di komputer ini. Siapa pun yang dapat mengakses server lokal bisa membaca data di dalamnya. Jangan teruskan port ke jaringan publik.
+
+Sebelum tanggal pembukaan, pencarian hanya mencocokkan judul surat. Isi dan catatan disembunyikan di antarmuka. Pembatasan ini berlaku pada tampilan aplikasi. Pemilik masih dapat membaca data melalui ekspor JSON atau API privat. Simpan ekspor secara aman dan cadangkan foto secara terpisah.
 
 Kode ini tidak membutuhkan kredensial untuk demo. File `.env.example` hanya berisi nama variabel. Jagalah kerahasiaan konfigurasi, identitas akun, media, isi atlas, ekspor, dan arsip pemulihan. Periksa perubahan yang akan dikomit sebelum membagikan sebuah salinan. Gunakan data fiktif untuk laporan masalah dan tangkapan layar.
 

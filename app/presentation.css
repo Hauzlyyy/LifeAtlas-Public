@@ -146,8 +146,47 @@
 .modal-overlay[data-state="open"] { animation: overlay-in var(--dialog-time) ease-out both; }
 @keyframes dialog-in { from { opacity: .3; scale: .985; } to { opacity: 1; scale: 1; } }
 @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
-.command-palette .target-list li { min-height: 42px; align-items: center; }
-.command-keys { display: flex; gap: 5px; color: var(--muted); font-size: .72rem; align-items: center; }
+.route-dialog { max-height: 92dvh; }
+.route-dialog .dialog-actions { flex: none; }
+.route-dialog .dialog-actions .error-text { flex-basis: 100%; margin: 0; }
+.command-palette { width: min(94vw, 590px); max-height: min(86dvh, 680px); }
+.command-palette .dialog-header { padding: 18px 22px 10px; border: 0; }
+.command-palette .dialog-header h2 { font-size: clamp(1.85rem, 4vw, 2.3rem); }
+.command-field {
+  display: flex; align-items: center; gap: 10px; color: var(--muted); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 13px; margin: 0 20px 8px; padding-inline: 14px 4px;
+}
+.command-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.command-field input { background: transparent; flex: 1; min-width: 0; height: 48px; padding: 0; color: var(--text); font-size: 1rem; border: none; outline: none; }
+.command-field input::placeholder { color: var(--muted); font-size: .86rem; }
+.command-field input::-webkit-search-cancel-button { display: none; }
+.command-field button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; }
+.command-scroll { padding: 0 16px 16px; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 8px; }
+.command-heading { display: flex; align-items: center; gap: 8px; margin: 14px 6px 8px; color: var(--muted); font-size: .71rem; font-weight: 550; text-transform: uppercase; letter-spacing: .1em; }
+.command-heading span { color: var(--accent); letter-spacing: 0; }
+.command-scroll ul { list-style: none; margin: 0; padding: 0; }
+.command-shortcuts { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.command-scroll button, .command-field button { color: var(--text); background: transparent; border: 0; cursor: pointer; }
+.command-scroll button { display: flex; width: 100%; align-items: center; border-radius: 12px; padding: 9px; gap: 10px; text-align: left; min-height: 48px; }
+.command-scroll .command-shortcuts button { background: var(--surface); }
+.command-scroll button:is(:hover,:focus-visible), .command-field button:hover { background: var(--raised); }
+.command-icon { flex: none; color: var(--accent); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.command-title { font-size: .9rem; font-weight: 500; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.command-scroll small, .command-scroll button > svg { color: var(--muted); flex: none; }
+.command-scroll small { max-width: 32%; overflow-wrap: anywhere; font-size: .76rem; }
+.command-scroll .command-more { justify-content: center; color: var(--accent); font-size: .84rem; }
+.command-empty { display: grid; justify-items: center; text-align: center; gap: 5px; padding: 30px 6px; font-size: .85rem; color: var(--muted); }
+.command-empty strong { margin-top: 7px; color: var(--text); }
+.command-keys { display: flex; gap: 6px; color: var(--muted); font-size: .76rem; align-items: center; border-top: 1px solid var(--border); padding: 12px 22px; }
+.command-keys kbd { border: 1px solid var(--border); background: var(--surface); padding: 3px 6px; border-radius: 5px; line-height: 1; display: inline-grid; place-items: center; min-height: 22px; }
+.command-keys kbd:nth-of-type(n+3) { margin-left: 10px; }
+@media (max-width: 540px) {
+  .command-scroll { padding: 0 10px 10px; }
+  .command-shortcuts { grid-template-columns: minmax(0,1fr); }
+  .command-field { margin-inline: 12px; }
+  .command-palette .dialog-header { padding: 12px; }
+  .command-keys, .command-scroll button > svg { display: none; }
+}
 
 .dashboard-lead { display: grid; grid-template-columns: minmax(0,1.95fr) minmax(260px,1fr); gap: var(--space-4); }
 .dashboard-lead .chapter-feature {

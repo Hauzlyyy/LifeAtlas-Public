@@ -16,9 +16,9 @@
 .landscape-controls { display: flex; align-items: center; gap: 9px; }
 .landscape-controls button, .landing-header .button {
   display: inline-grid; place-items: center; width: 44px; height: 44px;
-  border: 1px solid #ffffff69; color: white; background: #101b2133; backdrop-filter: blur(12px);
+  border: 1px solid #ffffff69; color: white; background: #101b2185; backdrop-filter: blur(12px);
 }
-.landscape-controls button:hover, .landing-header .button:hover { color: #17211c; background: white; }
+.landing-header .button:hover { color: #17211c; background: white; }
 .landscape-controls > span {
   display: flex; align-items: center; gap: 12px; margin-left: 14px;
   font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .09em;
@@ -66,8 +66,12 @@
 }
 .dashboard-hero .landscape-controls { grid-area: 1 / 1 / 2 / -1; justify-self: end; margin: 18px -10px 0 0; }
 .dashboard-hero .landscape-controls > span { display: none; }
-.dashboard-hero .landscape-controls button { background: #07161154; width: 40px; height: 40px; }
-.dashboard-hero .landscape-controls button:hover { background: white; }
+.dashboard-hero .landscape-controls button { width: 40px; height: 40px; }
+@media (hover: hover) {
+  .landscape-controls button:hover { border-color: white; background: #0b1818d9; }
+}
+.landscape-controls button:active { border-color: white; background: #0b1818f0; }
+.landscape-controls button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .landscape-title { grid-area: 2 / 1 / 3 / -1; }
 .landscape-title p { font-size: 13px; }
 .landscape-title h2 { font-size: clamp(3.25rem,5vw,5.7rem); letter-spacing: -.025em; margin: 6px 0 20px; }

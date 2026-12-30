@@ -1,12 +1,12 @@
 'use client';
 
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
-import { ArrowDown, ArrowUp, ArrowUpRight, ChevronRight, CircleAlert, Compass, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Sparkles, Sun, X } from 'lucide-react';
-import { catalogKinds, entryTitle, jakartaDate, matchesEntry, type CatalogKind, type Entry } from '@/lib/model';
+import { ArrowUpRight, ChevronRight, CircleAlert, Compass, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Sparkles, Sun, X } from 'lucide-react';
+import { catalogKinds, entryTitle, jakartaDate, letterLocked, matchesEntry, type CatalogKind, type Entry } from '@/lib/model';
 import { translate } from '@/lib/i18n';
 import { plannerCopy, plannerTabFrom, type PlannerTab } from '@/lib/planner-copy';
 import { settingsCapacity } from '@/lib/planner-limits';
@@ -14,8 +14,9 @@ import { emptyPlanner } from '@/lib/planner-schema';
 import { reportSessionChange, sessionChannel, sessionDocument, sessionExpired } from '@/lib/session-events';
 import type { DestinationMedia } from '@/lib/destination-media';
 import {
-  accountNav, catalogSection, icons, isPlanningKind, jsonRequest, localizedError, primaryNav, sectionFor, sectionFrom, studioNav, type Section,
+  accountNav, catalogSection, icons, isPlanningKind, jsonRequest, localizedError, primaryNav, sectionFrom, studioNav, type Section,
 } from './atlas-data';
+import { AtlasSearch } from './atlas-search';
 import { Brand } from './brand';
 import { DestinationCatalog } from './destination-catalog';
 import { Editor, Modal, type Draft } from './editor';
@@ -26,7 +27,7 @@ import { DestinationPicture, destinationPhotos } from './destination-photos';
 import { OfflineNotice, PwaControls } from './pwa';
 
 type AtlasData = {
-  entries: Entry[]; mode: 'local' | 'cloud'; today: string; mapStyle: string | null;
+  entries: Entry[]; mode: 'local' | 'cloud'; demo: boolean; today: string; mapStyle: string | null;
   lastImportedAt: string | null; syntheticImport: boolean; account: { id: string; email: string | null } | null;
   destinationMedia?: DestinationMedia;
 };
@@ -81,6 +82,7 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
   const motionPreference = prefs?.data.motion_preference ?? 'system';
   const reduced = Boolean(systemReduced || motionPreference === 'reduced');
   const t = translations[lang];
+  const storageLabel = t(atlas?.mode === 'cloud' ? 'privateCloud' : atlas?.demo ? 'demoLocal' : 'privateLocal');
   const active = entries.find(entry => entry.id === selected);
 
   const load = useCallback(async () => {
@@ -146,7 +148,7 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
       if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.shiftKey || draft || selected || mobileNav || picker) return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
       if (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey) && loadState === 'ready') {
-        event.preventDefault(); setSearch(''); setPicker('search');
+        event.preventDefault(); setPicker('search');
       }
     };
     window.addEventListener('popstate', onPop);
@@ -265,17 +267,10 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
   const profile = entries.find(entry => entry.kind === 'profile');
   const shortName = profile?.data.nickname ?? profile?.data.full_name;
   const needle = search.trim().toLocaleLowerCase();
-  const deferredNeedle = useDeferredValue(needle);
-  const results = useMemo(() => {
-    if (!deferredNeedle || picker !== 'search') return [];
-    const matches: Entry[] = [];
-    for (const item of entries) {
-      if (item.kind !== 'settings' && item.kind !== 'profile' && matchesEntry(item, deferredNeedle, false)) matches.push(item);
-      if (matches.length === 20) break;
-    }
-    return matches;
-  }, [deferredNeedle, entries, picker]);
-  const shortcuts = (needle ? [...primaryNav, ...studioNav, ...accountNav].filter(section => t(section).toLocaleLowerCase().includes(needle)) : ['destinations', 'explorer', 'vision', 'settings'] as const);
+  function editEntry(item: Entry) {
+    if (atlas && letterLocked(item, atlas.today)) { open(item); return; }
+    setDraft({ kind: item.kind, item });
+  }
   const photoChoices = picker === 'vision-photo' ? entries.flatMap(entry => {
     if (!['international', 'indonesia', 'goals', 'wishlist', 'experiences'].includes(entry.kind) || (needle && !matchesEntry(entry, needle))) return [];
     const photo = destinationPhotos(entry, lang, atlas?.destinationMedia ?? {})[0];
@@ -297,7 +292,7 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
         <nav className="sidebar-account" aria-label={t('activeAccount')}>{accountNav.map(navLink)}</nav>
         <div className="sidebar-footer">
           <span className="profile-mark">{shortName?.slice(0, 1).toLocaleUpperCase() ?? <Compass size={16} />}</span>
-          <div><span>{shortName ?? 'LifeAtlas'}</span><small>{t(atlas?.mode === 'cloud' ? 'privateCloud' : 'privateLocal')}</small></div>
+          <div><span>{shortName ?? 'LifeAtlas'}</span><small>{storageLabel}</small></div>
         </div>
       </aside>
       <div className="main-shell">
@@ -314,9 +309,9 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
             <span role="status" className={`connection-status ${loadState === 'error' || saveState === 'error' ? 'connection-error' : ''}`}>
               <i aria-hidden="true" /><span>{t(loadState === 'busy' ? 'loading' : loadState === 'error' ? 'connectionLost' :
                 saveState === 'saving' ? 'savingNow' : saveState === 'error' ? 'saveFailed' :
-                  atlas?.mode === 'cloud' ? 'connectionCloud' : 'connectionLocal')}</span>
+                  atlas?.mode === 'cloud' ? 'connectionCloud' : atlas?.demo ? 'demoLocal' : 'connectionLocal')}</span>
             </span>
-            <button className="global-search" type="button" aria-label={t('searchAll')} disabled={loadState !== 'ready'} onClick={() => { setSearch(''); setPicker('search'); }}>
+            <button className="global-search" type="button" aria-label={t('searchAll')} disabled={loadState !== 'ready'} onClick={() => setPicker('search')}>
               <Search size={17} /><span>{t('searchAll')}</span><kbd>Ctrl K</kbd>
             </button>
             <Button variant="icon" type="button" disabled={loadState !== 'ready' || preferenceBusy} onClick={() => void setPreference({ theme: theme === 'light' ? 'dark' : 'light' })}
@@ -334,11 +329,11 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
             {view !== 'dashboard' && view !== 'destinations' && view !== 'explorer' && view !== 'planner' && !planning && <section className="page-heading"><div>
               <p className="eyebrow"><span className="eyebrow-dot" />{t('workspace')}</p><h1>{t(view)}</h1>
             </div>{showAdd && <Button type="button" onClick={addCurrent}><Plus size={17} />{t(view === 'timeline' ? 'addChapter' : 'add')}</Button>}</section>}
-            {view === 'dashboard' && <Dashboard {...{ entries, t, lang, reduced, navigate, open }} today={atlas.today} mode={atlas.mode}
+            {view === 'dashboard' && <Dashboard {...{ entries, t, lang, reduced, navigate, open, storageLabel }} today={atlas.today}
               syntheticImport={atlas.syntheticImport} media={atlas.destinationMedia ?? {}} quickAdd={addCurrent} {...{ favoriteIds }} planner={openPlanner} />}
             {view === 'planner' && <Planner {...{ entries, t, lang, open }} today={atlas.today} state={prefs?.data.planner ?? emptyPlanner}
               busy={preferenceBusy} tab={plannerTab} navigate={openPlanner} save={planner => setPreference({ planner })}
-              edit={item => setDraft({ kind: item.kind, item })} />}
+              edit={editEntry} />}
             {(view === 'destinations' || view === 'explorer') && <DestinationCatalog key={view + (initialKind ?? '')} {...{ entries, t, lang, reduced, initialKind, open, favoriteIds }}
               explorer={view === 'explorer' ? { routes: prefs?.data.travel_routes ?? [], save: travel_routes => setPreference({ travel_routes }) } : undefined}
               media={atlas.destinationMedia ?? {}} mapStyle={atlas.mapStyle} add={addCurrent} favoriteBusy={preferenceBusy}
@@ -354,10 +349,10 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
             {view === 'letters' && <p className="planner-meta">{plannerCopy(lang)('capsulePrivate')}</p>}
             {catalog && view !== 'destinations' && !planning && <Catalog key={view + (initialKind ?? '')} items={entries} kinds={catalog} sources={entries}
               {...{ t, lang, open, create, reduced, initialKind, reorder }} today={atlas.today} mapStyle={atlas.mapStyle}
-              onEdit={item => setDraft({ kind: item.kind, item })} />}
+              onEdit={editEntry} />}
             {view === 'timeline' && <>
               <BeforeITurn {...{ entries, t, lang, open }} today={atlas.today}
-                edit={item => setDraft({ kind: item.kind, item })} editProfile={() => navigate('profile')} />
+                edit={editEntry} editProfile={() => navigate('profile')} />
               <Timeline {...{ entries, t, lang, reduced, open }} today={atlas.today}
                 addChapter={() => create('chapter')} addTarget={chapter => create('timeline', chapter)} />
             </>}
@@ -365,7 +360,7 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
               {plannerCopy(lang)('finance')} <ArrowUpRight size={14} aria-hidden="true" />
             </button><Budget {...{ entries, t, lang, open }} /></>}
             {view === 'profile' && <Profile entry={profile} {...{ entries, t, lang }} show={open} edit={() => setDraft({ kind: 'profile', item: profile })} />}
-            {view === 'settings' && <Settings {...{ t, theme, lang, prefs }} mode={atlas.mode} lastImportedAt={atlas.lastImportedAt}
+            {view === 'settings' && <Settings {...{ t, theme, lang, prefs, storageLabel }} demo={atlas.demo} mode={atlas.mode} lastImportedAt={atlas.lastImportedAt}
               account={atlas.account} syntheticImport={atlas.syntheticImport} {...{ globeQuality, motionPreference }}
               change={(key, value) => void setPreference({ [key]: value })} logout={() => void logout()} />}
           </div>}
@@ -384,34 +379,8 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
           <Button type="submit"><Plus size={17} />{t('add')}</Button>
         </form>
       </Modal>}
-      {picker === 'search' && <Modal title={t('searchAll')} t={t} close={() => setPicker(null)} className="compact-dialog command-palette"
-        onKeyDown={event => {
-          if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
-          const actions = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-command]'));
-          if (!actions.length) return;
-          const from = actions.indexOf(document.activeElement as HTMLButtonElement);
-          if (event.key === 'Enter') {
-            if (from === -1 && deferredNeedle !== needle) { event.preventDefault(); return; }
-            if (from === -1 && needle) { event.preventDefault(); (results.length ? actions[shortcuts.length] : actions[0])?.click(); }
-            return;
-          }
-          event.preventDefault();
-          const offset = event.key === 'ArrowDown' ? 1 : -1;
-          const next = from === -1 ? (offset === 1 ? 0 : actions.length - 1) : (from + offset + actions.length) % actions.length;
-          actions[next]?.focus();
-        }}>
-        <div className="picker form-stack"><input autoFocus type="search" aria-label={t('search')} placeholder={t('search')} value={search} onChange={event => setSearch(event.target.value)} />
-          {shortcuts.length > 0 && <ul className="target-list" aria-label={t('navigation')}>{shortcuts.map(section => {
-            const Icon = icons[section];
-            return <li key={section}><button data-command type="button" className="text-link" onClick={() => { navigate(section); setPicker(null); }}>
-              <Icon size={16} />{t(section)}</button></li>;
-          })}</ul>}
-          {needle && (results.length ? <ul className="target-list">{results.map(item => <li key={item.id}>
-            <button data-command className="text-link" type="button" onClick={() => open(item)}>{entryTitle(item.data, lang)}</button><span>{t(sectionFor(item.kind))}</span></li>)}</ul> :
-            !shortcuts.length && <p>{t('noMatch')}</p>)}
-          <p className="command-keys" aria-hidden="true"><ArrowUp size={12} /><ArrowDown size={12} /> Enter</p>
-        </div>
-      </Modal>}
+      {picker === 'search' && atlas && <AtlasSearch {...{ entries, lang, t, open, navigate }} today={atlas.today}
+        close={() => setPicker(null)} />}
       {picker === 'vision-photo' && <Modal title={t('chooseCatalogPhoto')} t={t} close={() => setPicker(null)}>
         <div className="form-stack"><input autoFocus type="search" aria-label={t('search')} placeholder={t('search')} value={search} onChange={event => setSearch(event.target.value)} />
           {photoChoices.length ? <div className="vision-photo-picker">{photoChoices.map(({ entry, photo }) =>
@@ -422,7 +391,7 @@ export function Atlas({ initialView, initialTool }: { initialView?: string; init
       {active && !draft && atlas && <EntryDetail key={active.id} item={active} {...{ entries, t, lang, open, save }} today={atlas.today} mode={atlas.mode}
         media={atlas.destinationMedia ?? {}} mapStyle={atlas.mapStyle}
         celebrate={() => setToast({ text: t('celebrated'), celebrating: true })}
-        close={() => setSelected(null)} edit={() => setDraft({ kind: active.kind, item: active })} remove={() => remove(active)} />}
+        close={() => setSelected(null)} edit={() => editEntry(active)} remove={() => remove(active)} />}
       {draft && <Editor cloud={atlas?.mode === 'cloud'} key={draft.item?.id ?? draft.kind} {...{ draft, entries, t, save }} close={() => setDraft(null)} />}
       {locked && atlas?.account && <SessionLock owner={atlas.account.id} t={t} resume={() => {
         setLocked(false);

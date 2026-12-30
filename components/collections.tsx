@@ -100,8 +100,8 @@ export function Profile({ entry, entries, t, lang, show, edit }: {
   </div>;
 }
 
-export function Settings({ t, theme, lang, prefs, mode, lastImportedAt, account, syntheticImport, motionPreference, globeQuality, change, logout }: {
-  t: Translate; theme: Theme; lang: Language; prefs?: Entry; mode: 'local' | 'cloud'; lastImportedAt: string | null;
+export function Settings({ t, theme, lang, prefs, mode, demo, storageLabel, lastImportedAt, account, syntheticImport, motionPreference, globeQuality, change, logout }: {
+  t: Translate; theme: Theme; lang: Language; prefs?: Entry; demo: boolean; storageLabel: string; mode: 'local' | 'cloud'; lastImportedAt: string | null;
   account: { id: string; email: string | null } | null; syntheticImport: boolean;
   motionPreference: MotionPreference; globeQuality: GlobeQuality;
   change: (key: 'theme' | 'language' | 'motion_preference' | 'globe_quality', value: Theme | Language | MotionPreference | GlobeQuality) => void; logout: () => void;
@@ -142,8 +142,8 @@ export function Settings({ t, theme, lang, prefs, mode, lastImportedAt, account,
     </section>
     <section className="panel-section form-stack privacy-panel">
       <h2><LockKeyhole size={18} /> {t('privacy')}</h2>
-      <span className="privacy-badge"><LockKeyhole size={14} />{t(mode === 'local' ? 'privateLocal' : 'privateCloud')}</span>
-      <p>{t(mode === 'local' ? 'localPrivacyHint' : 'cloudPrivacyHint')}</p>
+      <span className="privacy-badge"><LockKeyhole size={14} />{storageLabel}</span>
+      <p>{t(demo ? 'demoInfo' : mode === 'local' ? 'localPrivacyHint' : 'cloudPrivacyHint')}</p>
       {account && <>
         <Button variant="secondary" type="button" aria-expanded={showAccount} onClick={() => setShowAccount(value => !value)}>
           {showAccount ? <EyeOff size={16} /> : <Eye size={16} />}{t(showAccount ? 'hideAccount' : 'showAccount')}

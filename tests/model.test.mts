@@ -2,12 +2,38 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   activeChapter, budgetTotals, currentAge, entryDescription, entryProgress, entrySchema, entryTitle, jakartaDate,
-  matchesEntry, savingsProgress, travelTotals, type Entry,
+  matchesEntry, searchAtlas, savingsProgress, travelTotals, type Entry,
 } from '../lib/model.ts';
 import { normalizeSeed, seedCounts, seedWithNepal } from '../lib/seed.ts';
 import { demoSeed } from '../lib/demo-seed.ts';
 import { catalogVersion, isNepal, nepalId, updateStoredCatalog } from '../lib/catalog-update.ts';
 import { destinationContinent } from '../lib/geography.ts';
+
+test('search ranks titles across all results and ignores settings and profile details', () => {
+  const entries: Entry[] = Array.from({ length: 25 }, (_, i) => ({
+    id: 'note-' + i, kind: 'journal', data: { title: 'Log', status: 'unconfirmed', body: 'Nepal' }, related: [],
+  }));
+  for (const [id, title] of [['inside', 'Ke Nepal'], ['prefix', 'Nepal 2030'], ['exact', 'Nepal']]) {
+    entries.push({ ...entries[0], id, data: { title, status: 'planned' } });
+  }
+  entries.push({ ...entries[0], id: 'profile', kind: 'profile' }, { ...entries[0], id: 'settings', kind: 'settings' });
+  const results = searchAtlas(entries, '  NEpal ', '2026-01-01');
+  assert.equal(results.length, 28);
+  assert.deepEqual(results.slice(0, 4).map(item => item.id), ['exact', 'prefix', 'inside', 'note-0']);
+  assert.deepEqual(searchAtlas(entries, '  ', '2026-01-01'), []);
+});
+
+test('future letters expose only their title to search until the opening date', () => {
+  const letter: Entry = { id: 'future', kind: 'letters', related: [], data: {
+    title: 'Dear me', status: 'planned', target_date: '2030-02-01', notes: 'private', body: 'surprise', translation_zh: '秘密',
+  } };
+  assert.equal(matchesEntry(letter, 'dear', '2030-01-31'), true);
+  for (const query of ['private', 'surprise', '秘密']) {
+    assert.equal(matchesEntry(letter, query), false);
+    assert.equal(searchAtlas([letter], query, '2030-01-31').length, 0);
+    assert.equal(searchAtlas([letter], query, '2030-02-01').length, 1);
+  }
+});
 
 test('synthetic seed normalizes without changing IDs, quotes or category counts', () => {
   const source = demoSeed;

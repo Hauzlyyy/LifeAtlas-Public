@@ -126,12 +126,38 @@ export function entryDescription(data: ItemData, language: Language) {
   return (language === 'en' ? data.description_en : language === 'zh' ? data.description_zh : null) || data.description;
 }
 
-export function matchesEntry(entry: Entry, needle: string, includeBody = true) {
+export function letterLocked(entry: Entry, today?: string) {
+  return entry.kind === 'letters' && Boolean(entry.data.target_date && (!today || today < entry.data.target_date));
+}
+
+function searchRank(entry: Entry, needle: string, locked: boolean) {
   const { data } = entry;
-  return [data.title, data.name_en, data.name_zh, data.country_or_region, data.country_code,
-    data.capital, data.places_text, data.description, data.description_en, data.description_zh,
-    data.province, data.group, data.category, data.notes, includeBody ? data.body : null]
-    .some(value => value?.toLocaleLowerCase().includes(needle));
+  const titles = [data.title, data.name_en, data.name_zh].map(value => value?.toLowerCase());
+  if (titles.includes(needle)) return 0;
+  if (titles.some(title => title?.startsWith(needle))) return 1;
+  if (titles.some(title => title?.includes(needle))) return 2;
+  if (locked) return -1;
+  const fields = [data.country_or_region, data.country_code, data.capital, data.places_text,
+    data.province, data.group, data.category, data.description, data.description_en, data.description_zh,
+    data.notes, data.body, data.translation_en, data.translation_zh];
+  return fields.some(value => value?.toLowerCase().includes(needle)) ? 3 : -1;
+}
+
+export function matchesEntry(entry: Entry, needle: string, today?: string) {
+  return searchRank(entry, needle.toLowerCase(), letterLocked(entry, today)) >= 0;
+}
+
+// Rank every match before pagination so a later title cannot be buried under earlier notes.
+export function searchAtlas(entries: Entry[], query: string, today: string) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  const buckets: Entry[][] = [[], [], [], []];
+  for (const entry of entries) {
+    if (entry.kind === 'profile' || entry.kind === 'settings') continue;
+    const rank = searchRank(entry, needle, letterLocked(entry, today));
+    if (rank >= 0) buckets[rank].push(entry);
+  }
+  return buckets.flat();
 }
 
 export function travelTotals(entries: Entry[]) {

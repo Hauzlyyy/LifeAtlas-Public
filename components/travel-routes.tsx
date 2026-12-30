@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUp, Plus, Route, X } from 'lucide-react';
 import { destinationTitle } from '@/lib/geography';
 import type { Translate } from '@/lib/i18n';
@@ -12,6 +12,7 @@ function RouteEditor({ route, places, lang, t, busy, close, save }: {
   route: TravelRoute; places: Entry[]; lang: Language; t: Translate; busy: boolean;
   close: () => void; save: (route: TravelRoute) => Promise<boolean>;
 }) {
+  const formId = useId();
   const [stops, setStops] = useState(route.stops);
   const [choice, setChoice] = useState('');
   const [error, setError] = useState(false);
@@ -36,8 +37,8 @@ function RouteEditor({ route, places, lang, t, busy, close, save }: {
     setError(!parsed.success);
     if (parsed.success && await save(parsed.data)) close();
   }
-  return <Modal title={route.name ? t('edit') : t('newTravelRoute')} t={t} close={requestClose}>
-    <form className="editor-form" onSubmit={submit} onChange={event => {
+  return <Modal className="route-dialog" title={route.name ? t('edit') : t('newTravelRoute')} t={t} close={requestClose}>
+    <form id={formId} className="editor-form" onSubmit={submit} onChange={event => {
       if (!(event.target instanceof HTMLSelectElement)) setEdited(true);
     }}>
       <fieldset className="form-stack route-editor" disabled={busy}>
@@ -62,10 +63,13 @@ function RouteEditor({ route, places, lang, t, busy, close, save }: {
           <Button type="button" variant="secondary" disabled={!choice || stops.length >= 30}
             onClick={() => { setStops([...stops, choice]); setChoice(''); }}>{t('addStop')}</Button>
         </div>
-        {error && <p role="alert">{t('invalid')}</p>}
-        <Button type="submit" disabled={busy || stops.length < 2}>{t('save')}</Button>
       </fieldset>
     </form>
+    <footer className="dialog-actions">
+      {error && <p className="error-text" role="alert">{t('invalid')}</p>}
+      <Button variant="secondary" type="button" disabled={busy} onClick={requestClose}>{t('cancel')}</Button>
+      <Button form={formId} type="submit" disabled={busy || stops.length < 2}>{t(busy ? 'savingNow' : 'save')}</Button>
+    </footer>
   </Modal>;
 }
 

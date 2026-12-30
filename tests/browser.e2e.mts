@@ -316,12 +316,16 @@ test('World Explorer keeps map context and saves, edits and deletes a private tr
       await dialog.getByRole('button', { name: 'Naikkan urutan' }).last().click();
       await page.setViewportSize({ width: 360, height: 520 });
       const routeSave = dialog.getByRole('button', { name: 'Simpan', exact: true });
-      await routeSave.scrollIntoViewIfNeeded();
-      assert.ok(await routeSave.evaluate(button => button.getBoundingClientRect().bottom <= innerHeight));
-      await page.setViewportSize({ width: 1440, height: 950 });
       await dialog.getByLabel('Nama perjalanan').fill('QA Updated route');
-      await dialog.getByRole('button', { name: 'Simpan', exact: true }).click();
+      await dialog.locator('.editor-form').evaluate(form => { form.scrollTop = 0; });
+      const visible = await routeSave.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
+      });
+      assert.ok(visible, 'Route save button must remain visible above the fold on a short phone');
+      await routeSave.click();
       await dialog.waitFor({ state: 'hidden' });
+      await page.setViewportSize({ width: 1440, height: 950 });
       await chooser.getByRole('option', { name: 'QA Updated route' }).waitFor({ state: 'attached' });
       page.once('dialog', confirmation => confirmation.accept());
       await route.getByRole('button', { name: 'Hapus', exact: true }).click();
@@ -421,6 +425,8 @@ test('private atlas on desktop and mobile supports editing, upload, theme, expor
       await page.getByRole('heading', { name: 'Statistik perjalanan' }).waitFor();
       assert.ok(await page.locator('.dashboard-hero').evaluate(node =>
         matchMedia('(prefers-reduced-motion: reduce)').matches && Number.parseFloat(getComputedStyle(node).animationDuration) <= 0.01));
+      await page.locator('.summary-section .privacy-badge').filter({ hasText: 'Demo · Lokal' }).waitFor();
+      await page.mouse.move(0, 0);
       await page.screenshot({ path: resolve(out, 'atlas-desktop.png') });
       for (const width of [320, 375, 540, 768, 820, 851, 1024, 1280]) {
         await page.setViewportSize({ width, height: 840 });
@@ -433,6 +439,55 @@ test('private atlas on desktop and mobile supports editing, upload, theme, expor
       await page.setViewportSize({ width: 1440, height: 1000 });
       const privateAudit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
       assert.deepEqual(privateAudit.violations.map(item => ({ id: item.id, targets: item.nodes.map(node => node.target) })), []);
+
+      await page.keyboard.press('Control+k');
+      const palette = page.getByRole('dialog', { name: 'Cari di atlas' });
+      const field = palette.getByRole('searchbox');
+      await field.waitFor();
+      assert.ok(await field.evaluate(input => input === document.activeElement));
+      await palette.screenshot({ path: resolve(out, 'search-desktop.png') });
+      const searchAudit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+      assert.deepEqual(searchAudit.violations.map(item => item.id), []);
+      await field.fill('nepal');
+      await palette.getByRole('button', { name: /Nepal/ }).waitFor();
+      await field.press('ArrowDown');
+      assert.ok(await palette.getByRole('button', { name: /Nepal/ }).evaluate(el => el === document.activeElement));
+      await page.keyboard.press('ArrowUp');
+      await field.press('Enter');
+      await page.getByRole('dialog').getByRole('heading', { name: 'Nepal', exact: true }).waitFor();
+      await page.getByRole('dialog').getByRole('button', { name: 'Tutup', exact: true }).click();
+
+      const lookup = await browser.newPage({ viewport: { width: 320, height: 670 }, reducedMotion: 'reduce' });
+      const samples = Array.from({ length: 26 }, (_, i) => ({
+        id: 'sample-' + i, kind: 'journal', related: [],
+        data: { title: 'Rencana ' + i, body: 'Arsip perjalanan', status: 'planned' },
+      }));
+      await lookup.route(base + '/api/atlas', route => route.fulfill({ json: { ...seed, entries: [
+        ...seed.entries, ...samples,
+        { id: 'future', kind: 'letters', related: [], data: { title: 'Surat besok', target_date: '2099-01-01',
+          body: 'HiddenLetterText', notes: 'HiddenLetterNote', status: 'planned' } },
+      ] } }));
+      await lookup.goto(base + '/atlas');
+      await lookup.getByRole('button', { name: 'Cari di atlas' }).click();
+      const finder = lookup.getByRole('dialog');
+      const query = finder.getByRole('searchbox');
+      await query.fill('Arsip perjalanan');
+      const more = finder.getByRole('button', { name: /Tampilkan lebih banyak/ });
+      await more.click();
+      await more.click();
+      await finder.getByRole('button', { name: /Rencana 25/ }).waitFor();
+      assert.equal(await finder.locator('[data-command]').count(), 26);
+      assert.ok(await finder.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await finder.getByRole('button', { name: 'Hapus pencarian' }).click();
+      assert.equal(await query.inputValue(), '');
+      await query.fill('HiddenLetterNote');
+      await finder.getByText('Belum ada yang cocok').waitFor();
+      await query.fill('Surat besok');
+      await finder.getByRole('button', { name: /Surat besok/ }).click();
+      await finder.getByText(/Surat dijadwalkan/).waitFor();
+      assert.equal(await finder.getByRole('button', { name: 'Edit' }).count(), 0);
+      assert.doesNotMatch(await finder.innerText(), /HiddenLetter/);
+      await lookup.close();
 
       await page.getByRole('link', { name: 'Jurnal', exact: true }).click();
       await page.locator('.page-heading').getByRole('button', { name: 'Tambah entri' }).click();
@@ -532,7 +587,7 @@ test('private atlas on desktop and mobile supports editing, upload, theme, expor
       await page.getByRole('button', { name: '关闭', exact: true }).click();
       await page.getByRole('link', { name: '设置', exact: true }).click();
       const exportResponse = await page.request.get(`${base}/api/atlas?export=1`);
-      assert.match(exportResponse.headers()['content-disposition'], /attachment/);
+      assert.match(exportResponse.headers()['content-disposition'], /attachment; filename="lifeatlas-backup-demo-/);
       const exported = (await exportResponse.json()) as { entries: Entry[] };
       assert.equal(exported.entries.some(item => item.data.title.startsWith('QA sample')), false);
       assert.equal(exported.entries.find(item => item.id === nepalId)?.data.reference_images?.length, 2);
@@ -540,6 +595,7 @@ test('private atlas on desktop and mobile supports editing, upload, theme, expor
       await page.getByRole('heading', { name: 'Pengaturan', level: 1 }).waitFor();
       const savedNotice = page.getByRole('status').filter({ hasText: 'Perubahan disimpan.' });
       await savedNotice.getByRole('button', { name: 'Tutup', exact: true }).click();
+      await page.getByText(/Mode demo aktif/).waitFor();
       const backup = page.getByLabel('Periksa cadangan JSON');
       const inspect = (entries: Entry[]) => backup.setInputFiles({
         name: 'test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...exported, entries })),
@@ -675,6 +731,8 @@ test('private atlas on desktop and mobile supports editing, upload, theme, expor
       await mobile.getByRole('button', { name: 'Foto berikutnya', exact: true }).click();
       await mobile.locator('.dashboard-hero img').evaluate((image: HTMLImageElement) => image.decode());
       assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+      assert.ok(await mobile.locator('.dashboard-hero .landscape-controls button').evaluateAll(buttons =>
+        buttons.length === 2 && buttons.every(button => getComputedStyle(button).backgroundColor !== 'rgb(255, 255, 255)')));
       await mobile.screenshot({ path: resolve(out, 'atlas-mobile.png') });
       await mobile.getByRole('button', { name: 'Menu', exact: true }).click();
       await mobile.getByRole('link', { name: 'Destinasi' }).click();
