@@ -6,7 +6,7 @@
 
 **Satu tempat untuk merencanakan perjalanan, menata tujuan, dan menyimpan kenangan.**
 
-[Mulai demo](#mulai-demo) · [Jelajahi fitur](#jelajahi-fitur) · [Privasi](#menjaga-privasi) · [Pengujian](#memeriksa-perubahan)
+[Mulai demo](#mulai-demo) · [Jelajahi fitur](#jelajahi-fitur) · [Privasi](#menjaga-privasi) · [Cadangan](#cadangan-lokal-dan-pemulihan) · [Pengujian](#memeriksa-perubahan)
 
 </div>
 
@@ -21,9 +21,16 @@ npm ci
 npm run demo
 ```
 
-Buka [demo di komputer ini](http://127.0.0.1:3002/atlas). Pastikan label **Demo · Lokal** muncul. Profil **Explorer** dan catatan awalnya fiktif. Perubahan demo tersimpan di `.lifeatlas/demo/`. Di PowerShell yang membatasi eksekusi skrip, gunakan `npm.cmd` sebagai pengganti `npm`.
+Pilih mode sesuai data yang ingin dibuka. Hentikan server dengan **Ctrl + C** sebelum berpindah mode.
 
-Untuk menggunakan atlas pribadi, hentikan demo dengan **Ctrl + C** lalu jalankan `npm run dev:local`. Buka [atlas lokal](http://127.0.0.1:3001/atlas). Pada salinan baru atlas ini kosong. Jika sudah ada data pribadi di komputer, aplikasi membukanya kembali.
+| Mode | Perintah | Alamat | Folder data |
+| --- | --- | --- | --- |
+| Demo dengan profil fiktif Explorer | `npm run demo` | [Buka demo](http://127.0.0.1:3002/atlas) | `.lifeatlas/demo/` |
+| Atlas pribadi | `npm run dev:local` | [Buka atlas](http://127.0.0.1:3001/atlas) | `.lifeatlas/` |
+
+Pastikan label **Demo · Lokal** muncul saat mencoba contoh. Atlas pribadi kosong saat pertama kali dibuat dan membuka kembali data yang sudah ada pada kunjungan berikutnya.
+
+Jika port bawaan sedang dipakai, jalankan `npm run demo -- 3100` lalu buka [demo di port 3100](http://127.0.0.1:3100/atlas). Mengganti port tidak mengubah folder data. Di PowerShell yang membatasi eksekusi skrip, gunakan `npm.cmd` sebagai pengganti `npm`.
 
 ## Jelajahi fitur
 
@@ -71,6 +78,8 @@ $target = "./.lifeatlas-restore-$stamp"
 ```
 
 Pembuatan ZIP memeriksa isi arsip, hubungan antarentri dan keterbacaan foto sebelum melaporkan sukses. `-DryRun` menguji pemulihan tanpa menyimpan folder hasil. Perintah terakhir memulihkan ke folder baru dan menolak menimpa folder yang sudah ada. Atlas aktif tetap terpisah. Periksa hasilnya sebelum mengganti data aktif dan simpan salinan lama.
+
+Saat memulihkan arsip lama, letakkan berkas `.zip.sha256` di samping ZIP dengan nama dasar yang sama. [Skrip pemulihan](scripts/restore-local.ps1) membandingkan checksum jika berkas pendamping tersedia. Jika nilainya berbeda, proses berhenti sebelum ekstraksi.
 
 Simpan ZIP beserta berkas `.sha256` di tempat pribadi yang terenkripsi. ZIP ini tidak terenkripsi. Gunakan hanya cadangan dari sumber tepercaya. Sediakan ruang untuk ZIP dan salinan sementara hasil ekstraksi.
 

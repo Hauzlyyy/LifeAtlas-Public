@@ -32,3 +32,8 @@ lifeatlas-export*.json
 *.key
 *.pfx
 *.log
+
+# Editor and OS metadata
+.DS_Store
+Thumbs.db
+*.swp
