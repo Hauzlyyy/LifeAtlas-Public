@@ -235,8 +235,10 @@ export function Budget({ entries, t, lang, open }: { entries: Entry[]; t: Transl
     </section>
     <div className="budget-grid">{groups.map(({ kind, cost, saved, costs, savings }) => <section key={kind} className="panel-section">
       <h2>{t(kind)}</h2><dl className="detail-fields">
-        <div><dt>{t(kind === 'wishlist' ? 'price_idr' : 'budget_idr')}</dt><dd>{money(costs ? cost : null, lang, t)}</dd><small>{costs} {t('withValues')}</small></div>
-        <div><dt>{t(kind === 'wishlist' ? 'wishSaving' : 'saved_idr')}</dt><dd>{money(savings ? saved : null, lang, t)}</dd><small>{savings} {t('withValues')}</small></div>
+        <div><dt>{t(kind === 'wishlist' ? 'price_idr' : 'budget_idr')}</dt>
+          <dd>{money(costs ? cost : null, lang, t)}<small>{costs} {t('withValues')}</small></dd></div>
+        <div><dt>{t(kind === 'wishlist' ? 'wishSaving' : 'saved_idr')}</dt>
+          <dd>{money(savings ? saved : null, lang, t)}<small>{savings} {t('withValues')}</small></dd></div>
       </dl>
       {cost != null && cost > 0n && saved != null &&
         <progress aria-label={t('progressLabel')} max={100} value={saved >= cost ? 100 : Number((saved * 100n + cost / 2n) / cost)} />}

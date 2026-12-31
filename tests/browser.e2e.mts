@@ -314,15 +314,21 @@ test('World Explorer keeps map context and saves, edits and deletes a private tr
       await page.keyboard.press('Escape');
       assert.ok(await dialog.isVisible());
       await dialog.getByRole('button', { name: 'Naikkan urutan' }).last().click();
-      await page.setViewportSize({ width: 360, height: 520 });
       const routeSave = dialog.getByRole('button', { name: 'Simpan', exact: true });
-      await dialog.getByLabel('Nama perjalanan').fill('QA Updated route');
-      await dialog.locator('.editor-form').evaluate(form => { form.scrollTop = 0; });
-      const visible = await routeSave.evaluate(button => {
-        const rect = button.getBoundingClientRect();
-        return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
-      });
-      assert.ok(visible, 'Route save button must remain visible above the fold on a short phone');
+      for (const [width, height] of [[320, 480], [568, 320], [360, 520]]) {
+        await page.setViewportSize({ width, height });
+        await dialog.getByLabel('Nama perjalanan').fill('QA Updated route');
+        for (const bottom of [true, false]) {
+          await dialog.locator('.editor-form').evaluate((form, end) => { form.scrollTop = end ? form.scrollHeight : 0; }, bottom);
+          await page.waitForFunction(({ width, height }) => {
+            const button = document.querySelector('.route-dialog button[type="submit"]');
+            if (!button || innerWidth !== width || innerHeight !== height) return false;
+            const rect = button.getBoundingClientRect();
+            return rect.top >= 0 && rect.bottom <= height && rect.left >= 0 && rect.right <= width &&
+              button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+          }, { width, height }, { timeout: 2500 });
+        }
+      }
       await routeSave.click();
       await dialog.waitFor({ state: 'hidden' });
       await page.setViewportSize({ width: 1440, height: 950 });
@@ -626,6 +632,10 @@ test('private atlas on desktop and mobile supports editing, upload, theme, expor
       await page.getByLabel('Tema').selectOption('dark');
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
 
+      await page.locator('a.nav-link[href="/atlas?view=budget"]').click();
+      await page.locator('.budget-grid').waitFor();
+      const budgetAudit = await new AxeBuilder({ page }).include('.budget-grid').withTags(['wcag2a', 'wcag2aa']).analyze();
+      assert.deepEqual(budgetAudit.violations.map(item => item.id), []);
       await page.getByRole('link', { name: 'Destinasi' }).click();
       await page.getByRole('heading', { name: 'Jelajahi destinasi' }).waitFor();
       await page.locator('.destination-hero img').evaluate((image: HTMLImageElement) => image.decode());

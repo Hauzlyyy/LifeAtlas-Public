@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       const backup = ctx.mode === 'local'
         ? await withLocal(state => ({ ...state, shares: [] }))
         : await getCloudBackup(ctx);
-      return apiResponse({ schema_version: 1, exported_at: new Date().toISOString(), ...backup }, 200,
+      return apiResponse({ ...backup, schema_version: 1, exported_at: new Date().toISOString() }, 200,
         { 'Content-Disposition': `attachment; filename="lifeatlas-backup-${demo ? 'demo-' : ''}${jakartaDate()}.json"` });
     }
     const mapUrl: string | undefined = Reflect.get(env, 'NEXT_PUBLIC_MAP_STYLE_URL');

@@ -37,28 +37,40 @@ foreach ($file in @('bromo.webp', 'bromo-small.webp', 'catalog/nepal-annapurna.w
 }
 $temporary = Join-Path $parent ("lifeatlas-backup-building-$([guid]::NewGuid()).zip")
 $inventory = [Collections.Generic.List[object]]::new()
-$zip = [IO.Compression.ZipFile]::Open($temporary, [IO.Compression.ZipArchiveMode]::Create)
+function Write-AtlasArchive {
+    $zip = [IO.Compression.ZipFile]::Open($temporary, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($name in $files.Keys) {
+            $file = Get-Item -LiteralPath $files[$name]
+            if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Arsip hanya menerima berkas lokal biasa.' }
+            $handle = [IO.File]::Open($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+            try {
+                $hash = (Get-FileHash -InputStream $handle -Algorithm SHA256).Hash.ToLowerInvariant()
+                $handle.Position = 0
+                $entry = $zip.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
+                $output = $entry.Open()
+                try { $handle.CopyTo($output) }
+                finally { $output.Dispose() }
+                $inventory.Add([ordered]@{ path = $name; bytes = $handle.Length; sha256 = $hash })
+            } finally { $handle.Dispose() }
+        }
+        $manifest = [ordered]@{ schema_version = 1; created_at = [DateTime]::UtcNow.ToString('o'); files = @($inventory.ToArray()) }
+        $writer = [IO.StreamWriter]::new($zip.CreateEntry('backup-manifest.json').Open(), [Text.UTF8Encoding]::new($false))
+        try { $writer.Write(($manifest | ConvertTo-Json -Depth 5 -Compress)) }
+        finally { $writer.Dispose() }
+    } finally { $zip.Dispose() }
+}
 try {
-    foreach ($name in $files.Keys) {
-        $file = Get-Item -LiteralPath $files[$name]
-        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Arsip hanya menerima berkas lokal biasa.' }
-        $handle = [IO.File]::Open($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
-        try {
-            $hash = (Get-FileHash -InputStream $handle -Algorithm SHA256).Hash.ToLowerInvariant()
-            $handle.Position = 0
-            $entry = $zip.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
-            $output = $entry.Open()
-            try { $handle.CopyTo($output) }
-            finally { $output.Dispose() }
-            $inventory.Add([ordered]@{ path = $name; bytes = $handle.Length; sha256 = $hash })
-        } finally { $handle.Dispose() }
+    Write-AtlasArchive
+    # Verify the finished ZIP, including referenced photos, before publishing it.
+    & (Join-Path $PSScriptRoot 'restore-local.ps1') -Archive $temporary -DestinationDirectory "$temporary.check" -DryRun | Out-Null
+    $digest = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText("$temporary.sha256", "$digest`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::Move($temporary, $target)
+    [IO.File]::Move("$temporary.sha256", "$target.sha256")
+} finally {
+    foreach ($partial in @($temporary, "$temporary.sha256")) {
+        if (Test-Path -LiteralPath $partial -PathType Leaf) { Remove-Item -LiteralPath $partial -Force }
     }
-    $manifest = [ordered]@{ schema_version = 1; created_at = [DateTime]::UtcNow.ToString('o'); files = @($inventory.ToArray()) }
-    $writer = [IO.StreamWriter]::new($zip.CreateEntry('backup-manifest.json').Open(), [Text.UTF8Encoding]::new($false))
-    try { $writer.Write(($manifest | ConvertTo-Json -Depth 5 -Compress)) }
-    finally { $writer.Dispose() }
-} finally { $zip.Dispose() }
-[IO.File]::Move($temporary, $target)
-$digest = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText("$target.sha256", "$digest`n", [Text.UTF8Encoding]::new($false))
+}
 Write-Output $target

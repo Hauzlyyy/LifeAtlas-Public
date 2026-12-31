@@ -318,7 +318,7 @@ button.map-marker, .map-cluster { cursor: pointer; }
 .budget-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
 .budget-grid .detail-fields { grid-template-columns: 1fr; }
 .budget-grid dd { font-size: 18px; }
-.budget-grid small { color: var(--muted); font-size: 11px; }
+.budget-grid small { display: block; color: var(--muted); font-size: 12px; }
 .budget-chart { margin-top: 12px; }
 
 .auth-page { min-height: 100svh; display: grid; justify-items: center; align-content: center; gap: 22px; padding: 24px; }

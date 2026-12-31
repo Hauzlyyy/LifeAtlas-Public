@@ -68,10 +68,13 @@ async function verify() {
     }
   }
   const images = [...paths].filter(path => path.endsWith('.webp'));
-  for (let start = 0; start < images.length; start += 16) {
-    await Promise.all(images.slice(start, start + 16).map(async path => {
-      const header = await sharp(join(root, path), { limitInputPixels: 40_000_000 }).metadata();
+  for (let start = 0; start < images.length; start += 2) {
+    await Promise.all(images.slice(start, start + 2).map(async path => {
+      const image = sharp(join(root, path), { limitInputPixels: 40_000_000, failOn: 'warning' });
+      const header = await image.metadata();
       if (header.format !== 'webp' || (header.pages ?? 1) !== 1) throw new RecoveryError('Unsupported WebP in backup.');
+      // Metadata can survive a damaged pixel stream. Decode before reporting success.
+      await image.resize(1, 1).raw().toBuffer();
     }));
   }
   console.log(JSON.stringify({ schemaVersion: 1, entries: entries.size, settings: Number(entries.has('settings')),

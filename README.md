@@ -57,6 +57,23 @@ Sebelum tanggal pembukaan, pencarian hanya mencocokkan judul surat. Isi dan cata
 
 Kode ini tidak membutuhkan kredensial untuk demo. File `.env.example` hanya berisi nama variabel. Jagalah kerahasiaan konfigurasi, identitas akun, media, isi atlas, ekspor, dan arsip pemulihan. Periksa perubahan yang akan dikomit sebelum membagikan sebuah salinan. Gunakan data fiktif untuk laporan masalah dan tangkapan layar.
 
+## Cadangan lokal dan pemulihan
+
+Ekspor JSON hanya memuat data dan referensi foto. Untuk menyertakan berkas foto dan kedua katalog, hentikan aplikasi lalu jalankan skrip berikut dari folder proyek dengan PowerShell 7. Contoh ini menggunakan **data demo**. Untuk atlas pribadi, ganti `.lifeatlas/demo` dengan `.lifeatlas` pada parameter `-DataDirectory`.
+
+```powershell
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$archive = "./lifeatlas-backup-$stamp.zip"
+$target = "./.lifeatlas-restore-$stamp"
+./scripts/backup-local.ps1 -DataDirectory ./.lifeatlas/demo -Destination $archive
+./scripts/restore-local.ps1 -Archive $archive -DestinationDirectory $target -DryRun
+./scripts/restore-local.ps1 -Archive $archive -DestinationDirectory $target
+```
+
+Pembuatan ZIP memeriksa isi arsip, hubungan antarentri dan keterbacaan foto sebelum melaporkan sukses. `-DryRun` menguji pemulihan tanpa menyimpan folder hasil. Perintah terakhir memulihkan ke folder baru dan menolak menimpa folder yang sudah ada. Atlas aktif tetap terpisah. Periksa hasilnya sebelum mengganti data aktif dan simpan salinan lama.
+
+Simpan ZIP beserta berkas `.sha256` di tempat pribadi yang terenkripsi. ZIP ini tidak terenkripsi. Gunakan hanya cadangan dari sumber tepercaya. Sediakan ruang untuk ZIP dan salinan sementara hasil ekstraksi.
+
 ## Memeriksa perubahan
 
 ```sh
@@ -66,7 +83,11 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:browser
+npm run test:backup
+npm run test:stress
 ```
+
+`test:backup` memerlukan PowerShell 7 (`pwsh`) dan hasil `npm run build`. Tes membuat, memulihkan, membuka dan mengekspor ulang atlas fiktif di `.lifeatlas/qa/`.
 
 Aplikasi memakai Next.js, React, TypeScript, Radix UI, Motion, MapLibre GL JS, Recharts, Sharp, dan Supabase. Pengujian browser lokal memakai data simulasi.
 

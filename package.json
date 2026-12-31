@@ -20,6 +20,7 @@
     "test": "node --test tests/*.test.mts",
     "test:browser": "node --test tests/browser.e2e.mts tests/auth.browser.e2e.mts tests/pwa.browser.e2e.mts tests/production.e2e.mts",
     "test:stress": "node scripts/stress-planner.mts",
+    "test:backup": "node --test tests/backup.e2e.mts",
     "seed": "node scripts/seed.mts",
     "cloud:access": "node scripts/cloud-access.mts",
     "cloud:import": "node scripts/cloud-import.mts",

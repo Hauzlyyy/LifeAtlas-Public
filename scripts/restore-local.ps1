@@ -22,12 +22,7 @@ $zip = [IO.Compression.ZipFile]::OpenRead($source)
 try {
     $manifest = $zip.GetEntry('atlas.json')
     if (-not $manifest) { throw 'Cadangan tidak memuat atlas.json.' }
-    $reader = [IO.StreamReader]::new($manifest.Open())
-    try { $state = $reader.ReadToEnd() | ConvertFrom-Json }
-    finally { $reader.Dispose() }
-    if (-not $state -or 'entries' -notin $state.PSObject.Properties.Name -or $state.entries -isnot [Array]) {
-        throw 'Format data cadangan tidak valid.'
-    }
+    # validate-recovery checks the extracted JSON without echoing private content in parse errors.
     $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $allowed = '^(atlas\.json|backup-manifest\.json|media/|media/[a-f0-9-]{36}(-thumb)?\.webp|(destination|planning)-catalog/((manifest\.json)|[a-f0-9]{24}(-thumb)?\.webp)?|public-assets/(bromo(-small)?\.webp|catalog/nepal-(annapurna|kathmandu)\.webp))$'
     foreach ($entry in $zip.Entries) {

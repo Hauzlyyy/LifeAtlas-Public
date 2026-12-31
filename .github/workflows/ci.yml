@@ -37,4 +37,5 @@ jobs:
           LIFEATLAS_APP_URL: http://127.0.0.1:3000
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:browser
+      - run: npm run test:backup
       - run: npm run test:stress
